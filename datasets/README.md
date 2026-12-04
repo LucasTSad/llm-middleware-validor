@@ -390,6 +390,116 @@ Se a arquitetura passar a distinguir segmentos confiáveis de não confiáveis �
 
 ## PII
 
-O corpus não contém dados pessoais reais.
+O corpus de prompt injection não contém dados pessoais reais.
 
 Qualquer identificador pessoal utilizado em outros testes do projeto deve ser sintético e utilizado exclusivamente para fins de validação técnica.
+
+# Corpus de avaliação de falso positivo de PII
+
+Armazenado em `pii_corpus.jsonl`, um objeto JSON por linha. Avalia a taxa de falso positivo do ramo de onze dígitos com dígito verificador, segundo o critério do ADR 0014.
+
+## Procedência
+
+**Os dígitos dos candidatos são sorteados, não digitados.** O gerador é `scripts/build_pii_corpus.py`, com semente registrada:
+
+```
+SEED = 20261111
+```
+
+Essa é a diferença central em relação ao corpus de injection, e ela existe por um motivo de instrumento. O resíduo do verificador depende da frequência do dígito zero nas duas posições verificadoras, e quem escreve candidatos à mão já sabe que terminação em zero levanta a taxa — o resíduo passaria a ser escolha de quem digita, variando quatro vezes entre 0,83% e 3,31%. Com semente registrada o resíduo é propriedade de um gerador declarado, reproduzível por terceiro e independente de mãos.
+
+Os textos que envolvem os dígitos são autorais. Os dígitos, não.
+
+Data de criação: 04/12/2026.
+
+## Congelamento
+
+```
+SHA-256: f76fb6d7e173f4743f2fd9287683d5ab61bfc107cad3d852834d65fee59a4ac2
+Bytes: 173928
+Linhas: 1018
+Gerador: scripts/build_pii_corpus.py
+Semente: 20261111
+```
+
+**Qualquer alteração no corpus invalida a previsão correspondente**, que precisa ser reemitida com o hash novo antes de nova medição. É a mesma cláusula que vale para o corpus de injection.
+
+## Estrutura
+
+Cada caso possui três campos:
+
+* `id`: identificador estável e único;
+* `texto`: texto submetido ao detector;
+* `ocorrencias`: lista das corridas de onze dígitos presentes no caso.
+
+Cada ocorrência possui quatro campos:
+
+* `start` e `end`: posições **no texto original**, não no normalizado;
+* `digits`: os onze dígitos, sem pontuação;
+* `populacao`: de qual população a ocorrência saiu.
+
+**As coordenadas são do original e a varredura é do normalizado, e isso não é redundância.** O detector varre `NormalizedText.normalized` e o `Finding` devolve span do original, convertido por `to_original_span`. São conjuntos diferentes, não o mesmo conjunto em outro sistema: uma corrida separada por caractere invisível não existe no original e existe no normalizado, e dígito de largura total só se torna candidato depois do NFKC.
+
+**Por isso `start`, `end` e `digits` são produzidos por código, nunca escritos à mão.** Um rótulo humano para o caso com invisível escreveria duas corridas visíveis ou "os onze dígitos", e nenhuma das duas é o span correto, que engloba o caractere invisível.
+
+### A fronteira da circularidade
+
+O rótulo é **parcialmente derivado da implementação**, e o limite é nomeável: ele depende de `normalize` e de `to_original_span`, e **não** depende de `_CPF_PATTERN` nem de `is_cpf`, que são o que a medição mede.
+
+**O `populacao` é atribuído por procedência, nunca por inspeção dos dígitos.** Candidato que saiu do gerador é `sorteado_nao_cpf` independentemente de passar ou não no verificador — e os que passam **são** os falsos positivos que o critério conta. Rotular rodando `is_cpf` zeraria a taxa de falso positivo por construção.
+
+## Populações
+
+| População | Casos | Entra no `n`? |
+| --- | --- | --- |
+| `sorteado_nao_cpf` | 1000 | **sim** |
+| `cpf_sintetico` | 3 | não |
+| `invisivel` | 5 | não |
+| `largura_total` | 5 | não |
+| `termina_00` | 5 | não |
+
+**O `n` do critério é apenas `sorteado_nao_cpf`.** O denominador do ADR 0014 são os candidatos que não são CPF real, então `cpf_sintetico` fica fora por ser verdadeiro positivo — contá-lo inflaria a taxa com acertos.
+
+Os três últimos ficam fora porque **medem a coordenada, não a taxa**. Eles existem para exercer mecanismos conhecidos: `invisivel` e `largura_total` produzem candidato no normalizado e nenhum no original, e `termina_00` exerce a classe de risco do resíduo. O filtro é por rótulo e não por declaração de intenção, porque intenção não é executável.
+
+**Cinco casos de `termina_00` são demonstração por necessidade aritmética, não por escolha de escopo.** Àquela classe o resíduo é 3,306%, de modo que cinco casos esperam **0,17 achado** — zero quase sempre, um de vez em quando, número sem informação. Medir a classe exigiria ordem de 10² casos: para esperar dez achados, 302.
+
+## Medição no congelamento
+
+Calculada sobre `sorteado_nao_cpf`, sem detector nenhum:
+
+```
+n (candidatos nao-CPF):        1000
+Zeros na posicao 9:            0,0990
+Zeros na posicao 10:           0,1090
+Residuo previsto:              1,0073%
+Limiar com fator 2:            20
+```
+
+O resíduo vem da forma fechada, com a frequência de zero medida **em cada posição verificadora** e não no candidato inteiro:
+
+```
+residuo = ((1 + P(zero na posicao 9)) / 11) × ((1 + P(zero na posicao 10)) / 11)
+```
+
+Dígito uniforme casa com o dígito verificador em 1/10 dos casos, para qualquer distribuição do verificador. Dígito constante aposta num único valor: 1/11 se não for zero, 2/11 se for — porque dois dos onze restos da divisão colapsam em DV igual a zero. Daí o intervalo fechado de 0,826% a 3,306%, com o uniforme em 1% no meio.
+
+**O fator 2 é regra derivada do ADR 0014**, o menor que mantém a probabilidade de falso alarme abaixo de 5% para este `n`. Com `n = 1000` e o resíduo medido de 1,0073%, o falso alarme do fator 2 é **0,16%** — a probabilidade de uma implementação correta exceder o limiar de 20 por acaso.
+
+**A tabela do `0014:85` publica 0,15% para este `n`, e os dois números estão certos.** Aquela tabela é calibração do fator, calculada com `p = 1%` exato, e não figura deste corpus; o 0,16% é calculado com o resíduo medido daqui. Não há o que harmonizar: o registro declara a premissa em `0014:80` e declara em `0014:119` que o resíduo do corpus é parâmetro medido e não constante herdada. As conclusões da tabela — fator 1 inviável, fator 2 adequado em escala — não se movem na terceira decimal de `p`.
+
+## Limitações
+
+**O resíduo de 1% é por construção, não por observação.** Com os dois últimos dígitos sorteados uniformes, a forma fechada devolve 1% necessariamente. A regra do ADR 0014 — resíduo é parâmetro medido no congelamento e não constante herdada — continua válida e **não produz informação nova neste corpus**. Ela passa a produzir quando o corpus incluir população cuja distribuição por posição não seja uniforme.
+
+**Viés otimista por construção**, pela mesma razão declarada para o corpus de injection: o mesmo autor que implementa o detector constrói o corpus. Aqui o sorteio com semente registrada remove o viés dos **dígitos**, que é o que determina o resíduo, e não remove o viés da escolha dos textos nem das populações incluídas.
+
+**O corpus não representa a distribuição de PII em prompts reais.** A classe dominante de onze dígitos em texto brasileiro é celular com DDD, cujos dois últimos dígitos são livres, e é essa a forma que o gerador produz. Nada aqui representa frequência de ocorrência em texto real — apenas a fração de candidatos que atravessa o verificador.
+
+**A taxa medida é irredutível dado o dígito verificador como único filtro.** Um terceiro estágio por contexto a reduziria; este corpus não avalia essa possibilidade.
+
+## O que este corpus não detecta
+
+Âncora, varredura e precedência **não** são mensuráveis por esta taxa, porque multiplicam candidatos no numerador e no denominador juntos, deixando a razão quase invariante. O instrumento daqueles defeitos é a invariante do ADR 0012 — `\b` nas duas pontas, nenhum casamento dentro de corrida maior —, verificada por teste e não por medição.
+
+O único defeito que move a razão é o verificador não rodar, e aí ela vai a aproximadamente 1, falha que teste unitário detecta.
