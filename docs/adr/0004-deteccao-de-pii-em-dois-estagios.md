@@ -82,7 +82,7 @@ Fontes: `benchmarks/resultados/dia_04_pii_N_100.txt` e `benchmarks/resultados/di
 ## Gatilhos para reavaliação
 
 * A taxa de falsos positivos medida em um corpus representativo, especialmente envolvendo telefones, exceder o limite definido durante a avaliação dos dias 17–20.
-* A varredura sem candidatos ultrapassar **30 ns/char**, aproximadamente 2× o custo medido, ou o custo marginal por candidato ultrapassar **10 µs**.
+* A varredura sem candidatos ultrapassar **30 ns/char**, ou o custo marginal por candidato ultrapassar **10 µs**. O tamanho e o caminho fazem parte do gatilho, não do contexto da medição: a varredura é lida no cenário `sem_candidato` com textos de **10.000 caracteres**, e o marginal é lido no **caminho de maior custo** entre aceitar e rejeitar um candidato. As medições e as margens que delas resultam estão na seção de resultado e não são repetidas aqui. Lido em outro tamanho, ou em um caminho escolhido em vez do mais caro, o mesmo limite produz margem diferente sem que o custo tenha mudado, e é por isso que a leitura é normativa e não ilustrativa.
 * Surgir necessidade de detectar CPF com espaços, hífen alternativo ou outros formatos.
 * Um novo tipo de PII, como CNPJ ou cartão, exigir validação determinística, indicando a necessidade de generalizar formalmente o padrão regex + validador.
 
