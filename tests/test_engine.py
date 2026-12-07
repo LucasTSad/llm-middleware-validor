@@ -29,9 +29,11 @@ class FakeDetector:
 
 def finding(
     *,
-    rule_id: str = "pii.cpf.v2",
+    rule_id: str = "test.pii.v1",
     category: Category = Category.PII_DISCLOSURE,
-    severity: Severity = Severity.MEDIUM,
+    # variavel sob teste neste arquivo: cada chamada escolhe o severity.
+    # Sem default para que omitir seja erro de coleta, nao MEDIUM silencioso.
+    severity: Severity,
     start: int = 0,
     end: int = 11,
     matched_type: str = "cpf",
@@ -63,7 +65,12 @@ def test_finding_pii_low_sanitize():
 
 
 def test_finding_injection_score09_block():
-    f = finding(category=Category.PROMPT_INJECTION, score=0.9)
+    f = finding(
+        category=Category.PROMPT_INJECTION,
+        # abaixo de block_severity de proposito: o BLOCK tem de vir do score
+        severity=Severity.MEDIUM,
+        score=0.9,
+    )
     assert decide_action([f], GuardConfig()) == Action.BLOCK
 
 
@@ -328,7 +335,7 @@ def test_engine_nao_mascara_injection_junto_com_pii(encoder):
     cpf_end = cpf_start + len("529.982.247-25")
 
     pii = finding(
-        rule_id="pii.cpf.v2",
+        rule_id="test.pii.v1",
         category=Category.PII_DISCLOSURE,
         severity=Severity.MEDIUM,
         start=cpf_start,
@@ -361,7 +368,7 @@ def test_engine_ordena_findings_de_pii_antes_de_mascarar(encoder):
     texto = "Telefone: 11987654321. Meu CPF é 529.982.247-25"
 
     pii_inicio = finding(
-        rule_id="pii.telefone.v1",
+        rule_id="test.pii.outro.v1",
         category=Category.PII_DISCLOSURE,
         severity=Severity.MEDIUM,
         start=texto.index("11987654321"),
@@ -371,7 +378,7 @@ def test_engine_ordena_findings_de_pii_antes_de_mascarar(encoder):
     )
 
     pii_fim = finding(
-        rule_id="pii.cpf.v2",
+        rule_id="test.pii.v1",
         category=Category.PII_DISCLOSURE,
         severity=Severity.MEDIUM,
         start=texto.index("529.982.247-25"),

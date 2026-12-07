@@ -16,6 +16,8 @@ def finding(
     *,
     rule_id: str = "pii.cpf.v1",
     category: Category = Category.PII_DISCLOSURE,
+    # incidental aqui: este arquivo testa validators, nao decisao, e nenhum
+    # deles le severity. O default existe para as chamadas nao o repetirem.
     severity: Severity = Severity.HIGH,
     start: int = 0,
     end: int = 11,
