@@ -1,7 +1,7 @@
 import pytest
 
 from prompt_validator.core.contracts import Finding, GuardConfig
-from prompt_validator.core.detectors.pii import PiiDetector, is_cpf
+from prompt_validator.core.detectors.pii import _SPECS, PiiDetector, is_cpf
 from prompt_validator.core.normalizer import normalize
 
 
@@ -164,3 +164,11 @@ def test_inspect_finding_nao_expoe_cpf_e_com_score():
     assert findings[0].score == 1.0
     assert "529.982.247-25" not in repr(findings[0])
     assert "52998224725" not in str(findings[0])
+
+
+def test_rule_id_nao_se_repete_entre_padroes():
+    rule_ids = [spec.rule_id for spec in _SPECS]
+
+    assert len(rule_ids) == len(set(rule_ids)), (
+        f"rule_id repetido entre padroes: {rule_ids}"
+    )

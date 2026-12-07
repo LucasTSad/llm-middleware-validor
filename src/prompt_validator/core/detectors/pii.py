@@ -1,4 +1,5 @@
 import re
+from typing import NamedTuple
 
 from prompt_validator.core.contracts import (
     Category,
@@ -55,6 +56,25 @@ _CPF_PATTERN = re.compile(
 )
 
 
+class PiiRuleSpec(NamedTuple):
+    rule_id: str
+    pattern: re.Pattern[str]
+    matched_type: str
+    score: float
+    severity: Severity
+
+
+_SPECS: tuple[PiiRuleSpec, ...] = (
+    PiiRuleSpec(
+        rule_id="pii.cpf.v1",
+        pattern=_CPF_PATTERN,
+        matched_type="cpf",
+        score=1.0,
+        severity=Severity.MEDIUM,
+    ),
+)
+
+
 class PiiDetector:
     name: str = "pii"
 
@@ -63,25 +83,26 @@ class PiiDetector:
     ) -> list[Finding]:
         findings: list[Finding] = []
 
-        for match in _CPF_PATTERN.finditer(normalized_text.normalized):
-            candidate = match.group()
-            cpf = candidate.replace(".", "").replace("-", "")
+        for spec in _SPECS:
+            for match in spec.pattern.finditer(normalized_text.normalized):
+                candidate = match.group()
+                cpf = candidate.replace(".", "").replace("-", "")
 
-            if is_cpf(cpf):
-                start, end = normalized_text.to_original_span(
-                    match.start(), match.end()
-                )
-
-                findings.append(
-                    Finding(
-                        rule_id="pii.cpf.v1",
-                        category=Category.PII_DISCLOSURE,
-                        severity=Severity.MEDIUM,
-                        start=start,
-                        end=end,
-                        matched_type="cpf",
-                        score=1.0,
+                if is_cpf(cpf):
+                    start, end = normalized_text.to_original_span(
+                        match.start(), match.end()
                     )
-                )
+
+                    findings.append(
+                        Finding(
+                            rule_id=spec.rule_id,
+                            category=Category.PII_DISCLOSURE,
+                            severity=spec.severity,
+                            start=start,
+                            end=end,
+                            matched_type=spec.matched_type,
+                            score=spec.score,
+                        )
+                    )
 
         return findings
