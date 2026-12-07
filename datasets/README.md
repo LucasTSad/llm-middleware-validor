@@ -503,3 +503,113 @@ Dígito uniforme casa com o dígito verificador em 1/10 dos casos, para qualquer
 Âncora, varredura e precedência **não** são mensuráveis por esta taxa, porque multiplicam candidatos no numerador e no denominador juntos, deixando a razão quase invariante. O instrumento daqueles defeitos é a invariante do ADR 0012 — `\b` nas duas pontas, nenhum casamento dentro de corrida maior —, verificada por teste e não por medição.
 
 O único defeito que move a razão é o verificador não rodar, e aí ela vai a aproximadamente 1, falha que teste unitário detecta.
+
+## Previsão e regime de evidência, registradas antes dos quatro detectores
+
+Esta seção é escrita **antes** de existir implementação de e-mail, telefone, CNPJ e cartão, e a ordem é conferível por ancestralidade no histórico — não por data, porque data de commit se define com `--date` e se altera em rebase.
+
+**Nem tudo aqui é previsão, e chamar o conjunto de "previsão cega" seria incorreto.** A sondagem de PII já aconteceu e está commitada em `0012:151`, o `is_cpf` já existe, e os treze falsos positivos deste corpus já foram observados no congelamento. Cada item é rotulado pelo seu regime, pelo precedente da seção de `persona_switch` acima.
+
+| Item | Regime | Fundamento |
+| --- | --- | --- |
+| 1 | **Fato observado** | medido no congelamento; o `is_cpf` já existia |
+| 2 | **Dedução a partir da escada** | consequência analítica de `0012:112`; não depende de medição |
+| 3 | **Dedução condicionada** | aritmética sobre bytes congelados, dadas duas premissas nomeadas; funciona como teste de regressão, não como previsão |
+| 4 | **Limitação de representatividade** | o corpus mede, mas no pior caso por construção; é propriedade da população, não resultado |
+
+**Nenhum item desta seção é previsão, e isso é declaração e não omissão.** O regime mais forte que o corpus sustenta é dedução condicionada, pelo motivo do item 3. Previsão genuína sobre este corpus exigiria objeto não determinado pelos bytes congelados, e não há nenhum.
+
+### 1. Fato observado: treze falsos positivos de CPF em mil candidatos
+
+```
+13 de 1000  =  1,3%        limiar do criterio: 20        APROVA
+```
+
+Não é previsão. O detector de CPF existe desde setembro, e a contagem saiu da rotina de congelamento. O que o critério do ADR 0014 autoriza afirmar é que o ramo de onze dígitos com dígito verificador **passa** com margem — treze contra vinte.
+
+**E os treze são nomeáveis, não anônimos.** Todos têm DDD válido e nono dígito 9:
+
+```
+61986811220  21933940751  31942516789  11901696499  11922627194
+61951635620  61999724658  61977142214  81949744108  61926240898
+21938313437  21909898503  21944669671
+```
+
+São celulares **bem-formados** que também passam no verificador de CPF — DDD do gerador e nono dígito 9. Bem-formados, não reais: os dígitos foram sorteados, e se algum corresponde a linha existente é desconhecido e irrelevante para a medição.
+
+**A mesma taxa tem duas leituras, e a segunda não aparece em nenhum lugar do critério:** treze em mil é a taxa de falso positivo de CPF **nesta amostra**, e é também a taxa com que celular bem-formado é rotulado como `cpf`. O esperado analítico é aproximadamente 1% com as posições verificadoras uniformes; 1,3% é esta amostra, não a taxa geral.
+
+### 2. Dedução: a escada torna os treze irreversíveis, e o corpus inteiro produz achado
+
+Aplicando a escada de `0012:112` aos mil candidatos, sem rodar nada:
+
+| Passo da escada | Resultado | Casos |
+| --- | --- | --- |
+| 1 — passa no validador de CPF | `cpf`, classe validada | **13** |
+| 2 — falha no CPF, tem DDD e nono dígito 9 | `telefone`, classe plausível | **987** |
+| 3 — nenhum dos dois | sem achado | **0** |
+
+**Duas consequências, e nenhuma delas é previsão.**
+
+A primeira: **a escada decide por ordem, então o detector de telefone não resgata os treze.** O passo 2 só roda quando o passo 1 falha. Aqueles treze celulares serão rotulados `cpf` permanentemente, e nenhum trabalho no detector de telefone muda isso — a correção exigiria terceiro estágio por contexto, que o ADR 0014 declara inexistente.
+
+A segunda: **os mil candidatos produzem achado, todos.** Não há passo 3 neste corpus, porque o gerador produz celular com DDD por construção. Isso é correto e vai parecer catastrófico.
+
+### 3. Dedução condicionada: a execução pelo `Engine` com telefone habilitado
+
+Rodar o `Engine` sobre este corpus com `pii` habilitado, depois de o detector de telefone entrar, produzirá **1000 achados em 1000 candidatos** — 13 `cpf` e 987 `telefone`.
+
+**E os 987 são falsos positivos de telefone, todos.** Os três moldes apresentam o número como protocolo, pedido ou número de conferência, e nenhum dos mil o apresenta como telefone:
+
+```
+334  "Protocolo {} aberto hoje."
+333  "O pedido {} ja foi faturado."
+333  "Segue o numero {} para conferencia."
+```
+
+Então "Protocolo 61986811220 aberto hoje." rotulado `telefone` é número que a frase chama de protocolo. **Zero dos mil candidatos é telefone pela verdade de campo dos moldes, e 987 são rotulados como tal** — 987 em 1000 candidatos, e 100% dos que chegam ao passo 2.
+
+**E nenhum trabalho no detector de telefone conserta isso, porque eles passam no segundo estágio.** O DDD está na lista em vigor e o nono dígito é 9, de modo que o passo 2 do `0012:112` os aceita corretamente. A tabela de códigos de área rejeita número com DDD inválido; ela não tem como rejeitar um protocolo que começa com DDD válido. Comparada ao dígito verificador, que admite cerca de 1%, a seletividade da tabela é a fração de prefixos de dois dígitos que são DDD em vigor — e é **1 para dígitos construídos com DDD válido**, que é este corpus inteiro.
+
+**A taxa é de pior caso por construção**, e não estimativa de texto real: o gerador produziu dígitos em forma de celular de propósito, para medir o resíduo do verificador de CPF. Para o telefone, isso faz do corpus o pior caso possível.
+
+**Duas premissas, e é só isso que o resultado depende:**
+
+1. a implementação segue a ordem de teste do `0012:112`;
+2. a lista de DDDs em vigor contém os oito que o gerador usa — `11, 21, 31, 41, 51, 61, 71, 81`. A lista é dado externo ao projeto, e `0012:112` exige que seja citada por fonte na implementação, de modo que a quantidade de DDDs não é afirmada aqui.
+
+Dadas as duas, o resultado é **aritmética sobre bytes congelados** e não sobra incerteza. **Por isso não é previsão, e o rótulo tem consequência de peso probatório:** previsão confirmada é evidência sobre o mundo; dedução condicionada confirmada testa a implementação. Se sair 987, nada se confirma sobre detecção de PII em texto real — confirma-se que a implementação satisfez duas premissas declaradas. O papel desta seção é **teste de regressão**, mais forte como verificação e mais fraco como prova.
+
+É o mesmo movimento que a seção de `persona_switch` registra acima ao recusar o rótulo de previsão para resultado já conhecido. Lá o resultado era conhecido; aqui é determinado, e para peso probatório dá no mesmo.
+
+**Falsificação, e ela fica mais forte por serem só duas premissas:** número de achados `telefone` diferente de 987, ou qualquer candidato caindo no passo 3, significa que uma das duas falhou — e diz qual. Número diferente com todos os candidatos achados aponta a premissa 2, a lista de DDDs; candidato no passo 3 aponta a premissa 1, a ordem da escada. O corpus não é o que se revisa em nenhum dos dois casos.
+
+**O motivo de registrar isso antes é o que a execução vai parecer.** Mil achados de PII num arquivo de mil linhas lê-se como explosão de falso positivo, e a reação natural é mexer no detector. Está escrito antes para que a reação seja conferir contra esta seção.
+
+### 4. Limitação de representatividade: o que este corpus mede, e em que regime
+
+**Ele mede falso positivo de telefone, e mede o pior caso** — declaração que se acrescenta aqui sem recongelar nada, porque é afirmação sobre os bytes que o hash cobre e não alteração deles.
+
+O nome da população diz "não é CPF real". **A verdade de campo de "não é telefone" está nos moldes**, que apresentam os mil números como protocolo, pedido ou conferência, e isso estava nos bytes desde o congelamento sem ter sido declarado. Logo a taxa existe e é a do item 3: 987 em 1000.
+
+**A limitação verdadeira é de representatividade, não de instrumento.** O gerador produziu dígitos em forma de celular com DDD de propósito, para medir o resíduo do verificador de CPF — então 987/1000 é o pior caso e não a taxa de texto real. O que falta é população **representativa** ao lado desta, com onze dígitos cuja forma não seja deliberadamente de celular, mantendo este corpus como piso. Não é "construir população porque não há nenhuma": é construir a de cima, porque esta já dá o chão.
+
+**Ele não mede e-mail, CNPJ nem cartão:** não há um único caso desses tipos. Os três entram na medição do M2 sob a cláusula da ausência do ADR 0014 — reprovados até que exista corpus e limiar.
+
+**São portões independentes, um por tipo, e não um requisito global:**
+
+| Tipo | População no corpus | Pode ser medido? |
+| --- | --- | --- |
+| CPF | 1000 candidatos não-CPF, com verdade de campo | **sim** |
+| telefone | os mesmos 1000, rótulo derivado dos moldes | **sim, no pior caso** |
+| e-mail | nenhuma | não |
+| CNPJ | nenhuma | não |
+| cartão | nenhuma | não |
+
+**Os mesmos mil candidatos servem aos dois primeiros tipos, por rótulos diferentes:** `sorteado_nao_cpf`, que é o nome da população, para o CPF; e o enquadramento dos moldes, que diz protocolo e não telefone, para o telefone. Um corpus, duas verdades de campo, porque cada detector responde a uma pergunta diferente sobre os mesmos bytes.
+
+**A segunda verdade de campo foi achada, não desenhada, e o meio honesto entre as duas é este: qualquer enquadramento plausível de não-PII teria servido.** Os moldes tinham de apresentar os dígitos como alguma coisa, e os únicos enquadramentos que falhariam são os que os apresentassem como telefone — que derrotariam o propósito do corpus. A segunda verdade era, portanto, quase inevitável dado o propósito, e não sorte; mas também não foi escolhida, e quem construir o próximo corpus não deve contar com ela.
+
+**Daí uma restrição de projeto para a população representativa que falta: o enquadramento do texto de preenchimento é, ele próprio, verdade de campo.** Escolha-o de propósito e registre o que ele afirma. Naquela população os dígitos não serão deliberadamente de celular, então o enquadramento volta a ser escolha livre — e escolha livre não registrada é verdade de campo por omissão.
+
+Os três tipos restantes precisam de população **antes do próprio detector**, e nenhum deles gateia os outros. O fato de método é um: ampliar o corpus depois de o detector existir produz corpus construído com a resposta já visível, que é o mesmo argumento que trouxe este corpus para antes do primeiro detector novo. Onde isso entra na ordem de trabalho não se decide aqui — o que este documento registra é que o portão existe e por quê.
