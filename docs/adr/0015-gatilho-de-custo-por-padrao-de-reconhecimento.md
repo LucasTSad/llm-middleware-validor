@@ -61,7 +61,19 @@ O estimador é o P50 porque este termo não é afirmação de orçamento: é det
 
 O número é derivado e não escolhido. A diferença entre a varredura de um padrão e a de dois, medida com os dois padrões de produção, é de **8,4 a 11,1 ns/char** conforme a execução, e o limite é aproximadamente o dobro dela.
 
-**De que é essa margem, dito com precisão.** São 2× sobre o custo do padrão medido, e **aproximadamente 1,1×** sobre um padrão que esteja na dispersão sondada: `11,1 × 1,6 = 17,8`, que fica 11% abaixo do limite. A margem é confortável contra repetição do que já existe e apertada contra um padrão caro — o que é a propriedade pretendida, já que é o padrão caro que o termo existe para pegar.
+**De que é essa margem, dito com precisão, e são duas margens com duas bases.** A primeira redação deste documento dizia apenas "2× sobre o custo do padrão medido". A frase é verdadeira sobre o padrão de que o número foi derivado — o e-mail, cujo custo marginal é de 8,4 a 11,1 ns/char — e o termo não é lido nele: o `0015:58` manda ler no **padrão individual mais caro**, que é outro. As duas margens, cada uma na sua base:
+
+* **2× sobre o custo marginal do segundo padrão**, que é a base da derivação: `20 / 11,1 = 1,80×` no pior caso da faixa e `20 / 8,4 = 2,38×` no melhor;
+* **aproximadamente 1,4× sobre a varredura de um padrão**, que é a base da leitura: `20 / 13,96 = 1,43×`, com os 13,96 do artefato de `dia_04_pii_N_10_000.txt:25`, no commit `443b8e1`;
+* e **aproximadamente 1,1×** sobre um padrão que esteja na dispersão sondada: `11,1 × 1,6 = 17,8`, 11% abaixo do limite.
+
+A margem é confortável contra repetição do que já existe e apertada contra um padrão caro — o que é a propriedade pretendida, já que é o padrão caro que o termo existe para pegar. O que a primeira redação errou não foi o número, foi anunciar a margem da base derivada como se fosse a da base lida. **A troca de base nasceu aqui e não é defeito herdado:** o `0004:66` deriva o gatilho de 30 e lê a margem contra o que ele de fato media — `30 / 13,96 = 2,15×` —, de modo que "o ADR 0004 já fazia assim" não se sustenta.
+
+**13,96 e 14,24 não são a mesma grandeza.** O primeiro é a varredura do detector com um spec só, e inclui o laço sobre `_SPECS` e o acesso ao texto normalizado; o segundo é o padrão chamado diretamente, como o instrumento do `db28b7b` o mede. Elas concordam em duas casas, e essa concordância é medição e não identidade — por isso a margem acima é ancorada no artefato, e o custo isolado entra abaixo como confirmação.
+
+**A dispersão medida no P50, que se lê junto com a margem.** Quatro execuções de rascunho do instrumento novo, no mesmo código e no mesmo texto, em 10.000 caracteres, leram o padrão de CPF em **14,24 / 14,24 / 17,44 / 14,17 ns/char** — 23% de dispersão, e a terceira imprimiu `87,20% do gatilho por padrão`, a 2,56 ns/char de disparar sem nada ter mudado. O `0015:60` escolhe o P50 porque ele caracteriza o código e não o ambiente; essa dispersão não contradiz a escolha, mostra que **nesta máquina o P50 ainda não cumpre esse papel**.
+
+A consequência é assimétrica entre os dois termos, e é o que torna a execução conforme mais urgente aqui do que lá: leitura contaminada do termo total serve de um lado só, como cota superior, porque contaminação infla; leitura contaminada do termo por padrão não serve de lado nenhum, porque pode subestimar um padrão caro **e** pode disparar sozinha contra um barato.
 
 ### O segundo termo, total, e por que o primeiro sozinho seria defeituoso
 
@@ -73,7 +85,7 @@ O `0012:145` registra, sobre a admissão de formas de telefone: *"custo unitári
 
 **A cota é derivada de uma parcela medida, e não de projeção.** A tabela de parcelas do `0009:36-40` publica, no P95 e no pior conteúdo, que a detecção de PII inteira — varredura mais a validação de 223 candidatos — custa **1,34 ms, ou 8,9% do orçamento**. A cota deste registro diz que **a varredura sozinha, em texto sem casamento algum, nunca pode custar mais do que o detector inteiro custa hoje no seu pior caso medido**, arredondado para 10%.
 
-**A âncora é o valor congelado daquele artefato, e não a parcela de PII a qualquer tempo.** Os 1,34 ms são a leitura de `benchmarks/resultados/dia_04_pii_N_10_000.txt:28`, no commit `443b8e1`. A distinção é necessária porque **a varredura é componente da parcela que a ancora**: no mesmo artefato, o cenário `sem_candidato` custa 182.300 ns no P95 (`:25`), que são 13,6% dos 1.337.100 ns do `cpf_valido`, e os outros 86,4% são a validação dos 223 candidatos. Hoje a acoplagem é fraca, mas a cota é precisamente a permissão para a varredura crescer cerca de 8×, e nesse ponto ela passaria a dominar a parcela que a limita — âncora e limitado convergiriam no exato limite que a âncora autoriza. Por isso, dito na direção que importa: **parcela maior numa remedição futura não é, por si, razão para a cota subir**, em especial se ela cresceu por conta da própria varredura. O gatilho correspondente faz a cota voltar à pauta; não a faz acompanhar.
+**A âncora é o valor congelado daquele artefato, e não a parcela de PII a qualquer tempo.** Os 1,34 ms são a leitura de `benchmarks/resultados/dia_04_pii_N_10_000.txt:28`, no commit `443b8e1`. A distinção é necessária porque **a varredura é componente da parcela que a ancora**: no mesmo artefato, o cenário `sem_candidato` custa 182.300 ns no P95 (`:25`), que são 13,6% dos 1.337.100 ns do `cpf_valido`, e os outros 86,4% são a validação dos 223 candidatos. Nessa proporção a acoplagem é fraca, mas a cota é precisamente a permissão para a varredura crescer cerca de 8×, e nesse ponto ela passaria a dominar a parcela que a limita — âncora e limitado convergiriam no exato limite que a âncora autoriza. Por isso, dito na direção que importa: **parcela maior numa remedição futura não é, por si, razão para a cota subir**, em especial se ela cresceu por conta da própria varredura. O gatilho correspondente faz a cota voltar à pauta; não a faz acompanhar.
 
 Ancorar apenas no componente de validação — 1,15 ms, ou 7,70% do orçamento — eliminaria a autorreferência de vez, ao custo do arredondamento limpo para 10%. A cláusula acima é mais barata e preserva o número.
 
@@ -84,7 +96,7 @@ Ancorar apenas no componente de validação — 1,15 ms, ou 7,70% do orçamento 
 | varredura com um padrão, artefato do dia 4 | 18,2 | 0,18 | 1,2% | medido |
 | **limite deste registro** | **150** | **1,50** | **10%** | derivado da parcela de PII |
 
-**O teto fica 8,2× acima da varredura medida hoje, e isso é propriedade do instrumento e não defeito dele.** Um teto de orçamento não é um detector de regressão: ele existe para impedir que a soma cresça sem limite, e por isso tem de ficar longe do estado atual e acima da cobertura já decidida. Quem pega regressão é o primeiro termo, com margem de 2× sobre medição. Os dois instrumentos têm distâncias diferentes do presente porque respondem a perguntas diferentes, e confundi-las foi o erro da primeira redação deste documento, que derivava o teto de uma projeção multiplicada por dois.
+**O teto fica 8,2× acima da varredura do artefato de um padrão — `150 / 18,23` —, e isso é propriedade do instrumento e não defeito dele.** Um teto de orçamento não é um detector de regressão: ele existe para impedir que a soma cresça sem limite, e por isso tem de ficar longe do estado atual e acima da cobertura já decidida. Quem pega regressão é o primeiro termo, com margem de 2× sobre medição. Os dois instrumentos têm distâncias diferentes do presente porque respondem a perguntas diferentes, e confundi-las foi o erro da primeira redação deste documento, que derivava o teto de uma projeção multiplicada por dois.
 
 **A cobertura entra nessa justificativa como premissa, e por isso ampliá-la é gatilho.** A defensabilidade dos 150 ns/char depende de o teto ficar acima dos cinco tipos que o ADR 0012 decidiu; admitir um sexto tipo altera a premissa, e nada no registro faria o número voltar à pauta sem o gatilho correspondente.
 
@@ -113,15 +125,21 @@ A observação é registrada aqui porque a leitura errada é atraente e leva à 
 | por padrão | 20 ns/char | 10.000 caracteres | cenário `sem_candidato` | P50 | o individual mais caro |
 | total | 150 ns/char, ou 1,5 ms | 10.000 caracteres | cenário `sem_candidato` | P95 | soma de todos |
 
-**Os dois termos nascem declarados e nenhum dos dois é hoje conferível por artefato**, por motivos diferentes e com remédios diferentes: o termo por padrão porque o benchmark mede o detector inteiro e não o padrão isolado, remediado pela cláusula do padrão falho até que o instrumento reporte custo por padrão; o termo total porque o P95 de dois padrões está contaminado por ambiente, remediado por uma execução em máquina quieta. Isso é dito aqui, e não apenas descoberto por quem reunir as duas seções que o detalham, porque limite declarado e inconferível é resultado — a forma que o ADR 0014 deu ao assunto ao declarar reprovação em vez de ausência de resultado.
+**Os dois termos nasceram declarados e nenhum dos dois era conferível por artefato**, por motivos diferentes e com remédios diferentes: o termo por padrão porque o benchmark media o detector inteiro e não o padrão isolado, remediado pela cláusula do padrão falho enquanto o instrumento não existisse; o termo total porque o P95 de dois padrões está contaminado por ambiente, remediado por uma execução em máquina quieta.
+
+**O primeiro remédio chegou em 30/12/2026, no `db28b7b`**, e o que falta ao termo por padrão deixou de ser o instrumento: ele mede cada padrão de `_SPECS` isoladamente, e o que resta é a execução conforme ao protocolo. **O segundo continua pendente**, e a mesma execução quieta atende aos dois.
+
+Isso é dito aqui, e não apenas descoberto por quem reunir as duas seções que o detalham, porque limite declarado e inconferível é resultado — a forma que o ADR 0014 deu ao assunto ao declarar reprovação em vez de ausência de resultado. E, pela mesma razão, resultado que muda é corrigido aqui em vez de virar história: a frase acima diz o estado de hoje, não o estado em que o documento nasceu.
 
 ### A cláusula do padrão falho, sem a qual o primeiro termo não dispara
 
-O benchmark atual mede o detector inteiro e não mede padrão isoladamente. Sem uma cláusula, o primeiro termo teria número e não teria instrumento — e gatilho sem instrumento não falha, que é o defeito que este registro existe para consertar, em outra forma.
+Até o `db28b7b`, o benchmark media o detector inteiro e não media padrão isoladamente. Sem uma cláusula, o primeiro termo teria número e não teria instrumento — e gatilho sem instrumento não falha, que é o defeito que este registro existe para consertar, em outra forma.
 
 **Enquanto o instrumento não reportar custo por padrão, a admissão de um padrão novo exige sondagem calibrada do custo isolado dele, e padrão admitido sem essa sondagem conta como excedido.**
 
 É a forma do `0014:40`, onde padrão sem limiar registrado conta como reprovado e não como "não avaliado". Aqui o que falta é o instrumento e não o número, mas a consequência de omitir seria a mesma, e o remédio é o mesmo: a ausência é ruidosa em vez de silenciosa.
+
+**O instrumento passou a existir em 30/12/2026, no `db28b7b`**, e a cláusula muda de forma sem mudar de efeito: a sondagem calibrada deixa de ser necessária, porque o próprio benchmark mede cada padrão de `_SPECS` isoladamente, e o que a cláusula passa a exigir é a execução dele. Padrão admitido sem essa execução continua contando como excedido. O que o `db28b7b` não resolve é a conferência por artefato, que depende da execução em máquina quieta e segue pendente — por isso os dois parágrafos acima ficam como estão, descrevendo o estado em que o termo nasceu.
 
 ## O que a medição refutou
 
@@ -155,7 +173,7 @@ Ele não está descartado como otimização. Fica condicionado a motivo medido e
 Os números deste documento vêm de três fontes, e a distinção importa para o que cada uma autoriza:
 
 1. **Artefato de benchmark**, sob o protocolo do ADR 0009: os 13,96 ns/char no P50 e 18,23 no P95 com um padrão, em `dia_04_pii_N_10_000.txt`; e os 824 ns/char no P95 da normalização, em `dia_03_normalizer_N_10_000.txt`.
-2. **Execução de rascunho** do mesmo benchmark, que o `9a50efe` tornou possível sem custar artefato: os 23,08 e 25,52 ns/char no P50 com dois padrões, em 22/12/2026, sobre o commit `4e26c73`.
+2. **Execução de rascunho** do mesmo benchmark, que o `9a50efe` tornou possível sem custar artefato: os 23,08 e 25,52 ns/char no P50 com dois padrões, em 22/12/2026, sobre o commit `4e26c73`; e as quatro execuções do instrumento por padrão em 30/12/2026, que leram o CPF em 14,24 / 14,24 / 17,44 / 14,17 e o e-mail em 8,90 / 9,13 / 9,16 / 9,48 ns/char.
 3. **Medição fora do protocolo**: a tabela de alternância, a de três e cinco padrões, e a dispersão de 1,6×. Feitas com `min(timeit.repeat())` sobre nove séries de duzentas repetições, em texto de 10.000 caracteres sem casamento.
 
 **A terceira categoria não é sondagem no sentido do `0010:167`**, que define sondagem como medida *sob o protocolo do ADR 0009* e não publicada em artefato. O mínimo não é P50 nem P95: é o estimador mais otimista possível, construído para excluir ruído de ambiente. Ela é medição **não conforme** ao protocolo, e por isso precisa de licença própria.
@@ -182,7 +200,7 @@ A razão P95/P50 é de **1,31×** no artefato e de **2,77× a 2,92×** nos dois 
 * O detector de PII permanece com **uma varredura por padrão de reconhecimento**, e `_SPECS` permanece com um spec por padrão.
 * A admissão de cada novo tipo pelo ADR 0012 passa a ter custo conferível antes da implementação, e a cláusula do padrão falho torna a omissão ruidosa.
 * O gatilho de 30 ns/char do ADR 0004 deixa de ser lido contra o detector multi-padrão. Permanece no documento, válido como registro do que foi medido para o detector de um padrão.
-* **O benchmark precisa passar a reportar custo por padrão** para que o primeiro termo deixe de depender de medição não conforme.
+* ~~**O benchmark precisa passar a reportar custo por padrão** para que o primeiro termo deixe de depender de medição não conforme.~~ **Feito em 30/12/2026, no `db28b7b`.** O primeiro termo deixou de depender de medição não conforme e passou a depender de execução de rascunho; a conferência por artefato continua esperando a máquina quieta.
 * **O benchmark precisa de uma execução em máquina quieta** para que o P95 de dois padrões exista, e com ele a distância até o segundo limite.
 
 ## Gatilhos de reavaliação
@@ -191,9 +209,9 @@ A razão P95/P50 é de **1,31×** no artefato e de **2,77× a 2,92×** nos dois 
 * **A soma dos padrões exceder 150 ns/char no P95**, equivalente a 1,5 ms em 10.000 caracteres, ou 10% do orçamento de 15 ms.
 * **A parcela de detecção de PII do `0009:36` ser remedida e sair da faixa de 8,9% do orçamento.** A cota de 10% é a elevação dessa parcela ao estatuto de teto da varredura sozinha; se o número que a origina mudar, a cota volta à pauta com ele — voltar à pauta, e não acompanhar, pela cláusula da âncora congelada.
 * **A cobertura de PII do ADR 0012 ser ampliada além dos cinco tipos**, caso em que a distância entre o teto e a cobertura, que é parte da justificativa da cota, tem de ser refeita contra a cobertura nova.
-* **Um padrão ser admitido sem sondagem calibrada do custo isolado**, caso em que ele conta como excedido pela cláusula do padrão falho.
+* **Um padrão ser admitido sem medição do custo isolado dele**, caso em que ele conta como excedido pela cláusula do padrão falho — por sondagem calibrada antes do `db28b7b`, por execução do próprio benchmark depois dele.
 * **O pré-filtro ser implementado**, caso em que o texto do cenário `sem_candidato` tem de ser substituído por um que contenha dígitos não candidatos.
-* **O benchmark passar a reportar custo por padrão**, caso em que o primeiro termo deixa de depender de medição não conforme e passa a ser conferível por artefato.
+* ~~**O benchmark passar a reportar custo por padrão**, caso em que o primeiro termo deixa de depender de medição não conforme e passa a ser conferível por artefato.~~ **Disparado e atendido em 30/12/2026, no `db28b7b`**, com a emenda da margem registrada acima. A segunda metade dele, a conferência por artefato, passou para o gatilho da máquina quieta, que é de quem ela depende.
 
 ## Relação com decisões anteriores
 
