@@ -43,4 +43,4 @@ select = [
 ]
 
 [tool.mypy]
-files = ["src", "benchmarks", "scripts"]
+files = ["src", "benchmarks", "scripts", "tests"]
