@@ -100,9 +100,9 @@ Ancorar apenas no componente de validação — 1,15 ms, ou 7,70% do orçamento 
 
 **A cobertura entra nessa justificativa como premissa, e por isso ampliá-la é gatilho.** A defensabilidade dos 150 ns/char depende de o teto ficar acima dos cinco tipos que o ADR 0012 decidiu; admitir um sexto tipo altera a premissa, e nada no registro faria o número voltar à pauta sem o gatilho correspondente.
 
-**Nota de consistência, em regime de dedução condicionada.** Se a razão P95/P50 se mantiver próxima de **1,31**, que é a única observação limpa dela no registro, os cinco padrões que o ADR 0012 decidiu ficariam em cerca de 79 ns/char no P95, ou 5,3% do orçamento — dentro deste teto. As premissas são duas e estão nomeadas: que a razão se mantenha, e que os padrões sondados aproximem os reais. Nenhuma das duas é afirmada aqui, e **nenhuma participa da derivação do número**: a nota serve para mostrar que o teto não inviabiliza a cobertura já decidida, não para justificá-lo.
+**Nota de consistência, refeita em 31/12/2026 sobre medição em vez de razão.** A redação anterior projetava os cinco padrões a partir da razão P95/P50 de 1,31, chamando-a de única observação limpa; o artefato `dia_07_pii_por_padrao_N_10_000.txt` deu uma segunda observação conforme, de 2,93, e a premissa deixou de existir. No lugar dela entra medição direta: os dois padrões de produção leem **67,94 ns/char no P95**, 45,29% do teto, e os padrões isolados leem 38,92 e 24,01. Resta premissa única e nomeada — que os três padrões que faltam custem na ordem dos dois que existem —, e **ela não participa da derivação do número**: a nota serve para mostrar que o teto não inviabiliza a cobertura já decidida, não para justificá-lo.
 
-A razão P95/P50 **não é tratada como constante**, e os próprios dados impedem: ela vale 1,31 no artefato de um padrão e 2,77 a 2,92 nos rascunhos de dois, uma diferença de 2,2×. O diagnóstico de contaminação de ambiente explica a discordância e não recupera o 1,31 como constante, porque não existe segunda observação limpa que o confirme.
+A razão P95/P50 **não é tratada como constante**, e os próprios dados impedem: ela vale 1,31 no artefato de um padrão, 2,77 a 2,92 nos rascunhos de dois e **2,93 no artefato de dois**, uma diferença de 2,2× entre os extremos. Existem hoje duas observações conformes ao protocolo e elas discordam entre si — o que elimina a leitura de que a de 1,31 seria a única utilizável, sem produzir constante alguma no lugar.
 
 ### Uma alternativa de derivação que foi considerada e não funciona
 
@@ -125,11 +125,11 @@ A observação é registrada aqui porque a leitura errada é atraente e leva à 
 | por padrão | 20 ns/char | 10.000 caracteres | cenário `sem_candidato` | P50 | o individual mais caro |
 | total | 150 ns/char, ou 1,5 ms | 10.000 caracteres | cenário `sem_candidato` | P95 | soma de todos |
 
-**Os dois termos nasceram declarados e nenhum dos dois era conferível por artefato**, por motivos diferentes e com remédios diferentes: o termo por padrão porque o benchmark media o detector inteiro e não o padrão isolado, remediado pela cláusula do padrão falho enquanto o instrumento não existisse; o termo total porque o P95 de dois padrões está contaminado por ambiente, remediado por uma execução em máquina quieta.
+**Os dois termos nasceram declarados e nenhum dos dois era conferível por artefato**, por motivos diferentes e com remédios diferentes: o termo por padrão porque o benchmark media o detector inteiro e não o padrão isolado, remediado pela cláusula do padrão falho enquanto o instrumento não existisse; o termo total porque o P95 de dois padrões inflava por ambiente, e o remédio que se prescreveu então foi uma execução em máquina quieta.
 
-**O primeiro remédio chegou em 30/12/2026, no `db28b7b`**, e o que falta ao termo por padrão deixou de ser o instrumento: ele mede cada padrão de `_SPECS` isoladamente, e o que resta é a execução conforme ao protocolo. **O segundo continua pendente**, e a mesma execução quieta atende aos dois.
+**O primeiro remédio chegou em 30/12/2026, no `db28b7b`. O segundo não chegou e foi retirado**, pelo que a seção "A medição que falta" registra: máquina quieta não é obtível rodando o protocolo. No lugar dele veio, em 31/12/2026, uma execução **conforme** — que não é a mesma coisa que quieta —, o artefato `dia_07_pii_por_padrao_N_10_000.txt`, e com ela os dois termos passaram a ter leitura conforme ao protocolo, os dois passando, em 69,45% e 45,29% dos respectivos limites. **O que continua pendente não é mais a conferência, é a explicação da cauda**, e a seção "A medição que falta" diz por quê.
 
-Isso é dito aqui, e não apenas descoberto por quem reunir as duas seções que o detalham, porque limite declarado e inconferível é resultado — a forma que o ADR 0014 deu ao assunto ao declarar reprovação em vez de ausência de resultado. E, pela mesma razão, resultado que muda é corrigido aqui em vez de virar história: a frase acima diz o estado de hoje, não o estado em que o documento nasceu.
+Isso é dito aqui, e não apenas descoberto por quem reunir as duas seções que o detalham, porque limite declarado e inconferível é resultado — a forma que o ADR 0014 deu ao assunto ao declarar reprovação em vez de ausência de resultado. E, pela mesma razão, resultado que muda é corrigido aqui em vez de virar história — por isso são dois parágrafos e não um: o primeiro diz o estado em que o documento nasceu, no passado, e o segundo diz o de hoje, com as datas e os commits que separam os dois.
 
 ### A cláusula do padrão falho, sem a qual o primeiro termo não dispara
 
@@ -139,7 +139,7 @@ Até o `db28b7b`, o benchmark media o detector inteiro e não media padrão isol
 
 É a forma do `0014:40`, onde padrão sem limiar registrado conta como reprovado e não como "não avaliado". Aqui o que falta é o instrumento e não o número, mas a consequência de omitir seria a mesma, e o remédio é o mesmo: a ausência é ruidosa em vez de silenciosa.
 
-**O instrumento passou a existir em 30/12/2026, no `db28b7b`**, e a cláusula muda de forma sem mudar de efeito: a sondagem calibrada deixa de ser necessária, porque o próprio benchmark mede cada padrão de `_SPECS` isoladamente, e o que a cláusula passa a exigir é a execução dele. Padrão admitido sem essa execução continua contando como excedido. O que o `db28b7b` não resolve é a conferência por artefato, que depende da execução em máquina quieta e segue pendente — por isso os dois parágrafos acima ficam como estão, descrevendo o estado em que o termo nasceu.
+**O instrumento passou a existir em 30/12/2026, no `db28b7b`**, e a cláusula muda de forma sem mudar de efeito: a sondagem calibrada deixa de ser necessária, porque o próprio benchmark mede cada padrão de `_SPECS` isoladamente, e o que a cláusula passa a exigir é a execução dele. Padrão admitido sem essa execução continua contando como excedido. A conferência por artefato, que o `db28b7b` não resolvia, chegou no dia seguinte com o `dia_07_pii_por_padrao_N_10_000.txt` — por isso os dois parágrafos acima ficam como estão, descrevendo o estado em que o termo nasceu.
 
 ## O que a medição refutou
 
@@ -172,7 +172,7 @@ Ele não está descartado como otimização. Fica condicionado a motivo medido e
 
 Os números deste documento vêm de três fontes, e a distinção importa para o que cada uma autoriza:
 
-1. **Artefato de benchmark**, sob o protocolo do ADR 0009: os 13,96 ns/char no P50 e 18,23 no P95 com um padrão, em `dia_04_pii_N_10_000.txt`; e os 824 ns/char no P95 da normalização, em `dia_03_normalizer_N_10_000.txt`.
+1. **Artefato de benchmark**, sob o protocolo do ADR 0009: os 13,96 ns/char no P50 e 18,23 no P95 com um padrão, em `dia_04_pii_N_10_000.txt`; os 23,17 no P50 e 67,94 no P95 com dois padrões, mais as leituras isoladas de 13,89 e 8,50, em `dia_07_pii_por_padrao_N_10_000.txt`, commit `77f1f6d`; e os 824 ns/char no P95 da normalização, em `dia_03_normalizer_N_10_000.txt`.
 2. **Execução de rascunho** do mesmo benchmark, que o `9a50efe` tornou possível sem custar artefato: os 23,08 e 25,52 ns/char no P50 com dois padrões, em 22/12/2026, sobre o commit `4e26c73`; e as quatro execuções do instrumento por padrão em 30/12/2026, que leram o CPF em 14,24 / 14,24 / 17,44 / 14,17 e o e-mail em 8,90 / 9,13 / 9,16 / 9,48 ns/char.
 3. **Medição fora do protocolo**: a tabela de alternância, a de três e cinco padrões, e a dispersão de 1,6×. Feitas com `min(timeit.repeat())` sobre nove séries de duzentas repetições, em texto de 10.000 caracteres sem casamento.
 
@@ -191,17 +191,32 @@ Os dois são necessários. O primeiro não pega uma medição internamente consi
 
 ### A medição que falta
 
-**O P95 do detector com dois padrões não está medido em condições utilizáveis.** As duas execuções de rascunho registram P95/char de 67,5 e 70,6, contra 18,23 do artefato com um padrão — um salto de 3,7× a 3,9×, enquanto o P50 subiu 1,65× a 1,83×. O segundo padrão não explica um salto dessa ordem apenas no P95.
+**O P95 do detector com dois padrões passou a estar medido em 31/12/2026**, no artefato `dia_07_pii_por_padrao_N_10_000.txt`, commit `77f1f6d`: 67,94 ns/char, que são 45,29% do teto, com margem de 2,21×. Os dois termos deste registro têm, desde então, leitura conforme ao protocolo — o termo por padrão em 13,89 ns/char, 69,45% do gatilho e margem de 1,44×.
 
-A razão P95/P50 é de **1,31×** no artefato e de **2,77× a 2,92×** nos dois rascunhos, o que localiza a contaminação no ambiente e não no código. Enquanto não houver execução em máquina quieta, **o segundo termo é conferível apenas contra o artefato de um padrão**, e a distância até o limite para o estado atual de dois padrões não está estabelecida.
+**O que o artefato não resolveu foi a inflação do P95, e ele a atribui ao ambiente por eliminação.** As duas execuções de rascunho liam 67,5 e 70,6 contra 18,23 do artefato de um padrão, e a hipótese de que o salto viesse de *haver dois padrões* está refutada pelo próprio artefato novo, que mede cada padrão isoladamente:
+
+| leitura em 10.000 caracteres | P50/char | P95/char | razão |
+|---|---|---|---|
+| detector, dois padrões | 23,17 | 67,94 | 2,93 |
+| `pii.cpf.v1` sozinho | 13,89 | 38,92 | 2,80 |
+| `pii.email.v1` sozinho | 8,50 | 24,01 | 2,83 |
+| artefato de um padrão, `443b8e1` | 13,96 | 18,23 | 1,31 |
+
+Um padrão sozinho, nesta execução, infla quase tanto quanto o detector inteiro. Se a causa fosse a quantidade de padrões, a leitura isolada não teria a inflação — e tem.
+
+**O remédio que este documento prescrevia não é obtível, e é ele que cai, não o diagnóstico.** A redação anterior dizia *"enquanto não houver execução em máquina quieta"*. Rodar o protocolo não produz máquina quieta: **o ADR 0009 não contém exigência de máquina ociosa**, e isso é ausência estabelecida por varredura do documento, não por uma linha dele — o `0009:123` é a frase mais próxima e é descritiva, registrando que os artefatos foram produzidos em Windows 11 com Python 3.14, sem prescrever condição alguma de carga. "Quieta" era redação deste registro, sem instrumento que a produza nem definição que a verifique, e a execução conforme de 31/12 veio com a inflação intacta — o que mostra que a exigência não era alcançável pelo caminho que ela mesma indicava.
+
+**O que falta, nomeado com precisão, é régua de cauda.** O projeto tem régua de ambiente declarada: a faixa de **±23% do `0007:55`**, uma aproximação conservadora sobre duas execuções, e o `0009:144` registra que ela foi *"observada em medianas"*. Lida contra as medianas desta grandeza, ela já responde alguma coisa: as seis leituras do padrão de CPF em 10.000 caracteres vão de 13,89 a 17,44, **+25,6%** sobre a menor, e as seis do detector vão de 23,17 a 32,95, **+42,2%** — as duas acima da faixa que o projeto atribui a ambiente. **Com uma qualificação que muda o que a comparação vale:** a régua do `0007:55` foi construída entre duas execuções conformes, e estas comparam o artefato conforme contra execuções de rascunho. Não existe hoje par conforme-contra-conforme desta grandeza, porque os 13,96 do `443b8e1` medem o detector de um padrão e não o padrão isolado. O excesso está afirmado sobre as observações que existem, e não sobre a máquina: dizer que o ambiente desta máquina excede a régua seria constante tirada de tabela de amostras, que o `0009:21` recusa. Para a razão P95/P50 não há régua nenhuma no registro, e é isso que impede dizer se 2,80 é ambiente ou é a cauda normal desta grandeza. Enquanto a régua de cauda não existir, a inflação fica **registrada e não explicada**, e as duas leituras conformes de 31/12 valem como estão: a do termo total como cota superior, pelo argumento de direção do ruído, e a do termo por padrão sem essa proteção.
 
 ## Consequências
 
 * O detector de PII permanece com **uma varredura por padrão de reconhecimento**, e `_SPECS` permanece com um spec por padrão.
 * A admissão de cada novo tipo pelo ADR 0012 passa a ter custo conferível antes da implementação, e a cláusula do padrão falho torna a omissão ruidosa.
 * O gatilho de 30 ns/char do ADR 0004 deixa de ser lido contra o detector multi-padrão. Permanece no documento, válido como registro do que foi medido para o detector de um padrão.
-* ~~**O benchmark precisa passar a reportar custo por padrão** para que o primeiro termo deixe de depender de medição não conforme.~~ **Feito em 30/12/2026, no `db28b7b`.** O primeiro termo deixou de depender de medição não conforme e passou a depender de execução de rascunho; a conferência por artefato continua esperando a máquina quieta.
-* **O benchmark precisa de uma execução em máquina quieta** para que o P95 de dois padrões exista, e com ele a distância até o segundo limite.
+* ~~**O benchmark precisa passar a reportar custo por padrão** para que o primeiro termo deixe de depender de medição não conforme.~~ **Feito em 30/12/2026, no `db28b7b`**, e conferido por artefato em 31/12/2026.
+* ~~**O benchmark precisa de uma execução em máquina quieta** para que o P95 de dois padrões exista, e com ele a distância até o segundo limite.~~ **O P95 existe desde 31/12/2026, e a distância é de 2,21×.** A máquina quieta sai da lista por não ser obtível pelo protocolo; no lugar dela entra a régua de cauda, abaixo.
+* **Falta régua declarada para dispersão de cauda.** A de ±23% do `0007:55` é sobre medianas, e as medianas desta grandeza já a excedem — 25,6% no padrão isolado e 42,2% no detector, com a ressalva de que essas comparações são conforme contra rascunho e não o par conforme que a régua usa. Sem régua de cauda, a razão P95/P50 de 2,80 fica registrada e não explicada.
+* **Falta uma segunda execução conforme** da mesma grandeza, que é o que torna a comparação com a régua do `0007:55` igual à construção dela, e com isso responde se a razão de 2,80 é cauda normal desta máquina.
 
 ## Gatilhos de reavaliação
 
@@ -211,7 +226,7 @@ A razão P95/P50 é de **1,31×** no artefato e de **2,77× a 2,92×** nos dois 
 * **A cobertura de PII do ADR 0012 ser ampliada além dos cinco tipos**, caso em que a distância entre o teto e a cobertura, que é parte da justificativa da cota, tem de ser refeita contra a cobertura nova.
 * **Um padrão ser admitido sem medição do custo isolado dele**, caso em que ele conta como excedido pela cláusula do padrão falho — por sondagem calibrada antes do `db28b7b`, por execução do próprio benchmark depois dele.
 * **O pré-filtro ser implementado**, caso em que o texto do cenário `sem_candidato` tem de ser substituído por um que contenha dígitos não candidatos.
-* ~~**O benchmark passar a reportar custo por padrão**, caso em que o primeiro termo deixa de depender de medição não conforme e passa a ser conferível por artefato.~~ **Disparado e atendido em 30/12/2026, no `db28b7b`**, com a emenda da margem registrada acima. A segunda metade dele, a conferência por artefato, passou para o gatilho da máquina quieta, que é de quem ela depende.
+* ~~**O benchmark passar a reportar custo por padrão**, caso em que o primeiro termo deixa de depender de medição não conforme e passa a ser conferível por artefato.~~ **Disparado e atendido em 30/12/2026, no `db28b7b`**, com a emenda da margem registrada acima. A segunda metade dele, a conferência por artefato, foi atendida em 31/12/2026 pelo `dia_07_pii_por_padrao_N_10_000.txt`, no commit `77f1f6d`.
 
 ## Relação com decisões anteriores
 

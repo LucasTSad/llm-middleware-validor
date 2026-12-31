@@ -1,0 +1,39 @@
+Data e Hora: 2026-12-31T22:13:44.322749+00:00
+Commit: 77f1f6d
+Python: 3.14.3
+Plataforma: Windows-11-10.0.26300-SP0
+Execuções (N): 10000
+Aquecimento: 500
+Tamanhos: (100, 1000, 10000)
+CPFs inválidos: ('529.982.247-26', '374.735.750-41', '779.302.530-08')
+CPFs válidos: ('529.982.247-25', '374.735.750-40', '779.302.530-07')
+Injeção: 1 CPF a cada 5 palavras
+Gatilho ADR 0015, por padrao: 20 ns/caractere (P50)
+Gatilho ADR 0015, total: 150 ns/caractere (P95)
+Normalizador, cenario ascii, P50 em 10.000 chars: 305.86 ns/caractere
+
+Resultados:
+100 chars | sem_candidato | P50: 3300 ns | P95: 4100 ns | P99: 4600 ns | Candidatos: 0 | Findings: 0 | P50/caractere: 33.00 ns | P95/caractere: 41.00 ns
+Teto total nao lido neste tamanho: o ADR 0009 afirma orcamento ate 10.000 chars | Razao detector/normalizador ascii (P50): 10.79%
+100 chars | candidato_invalido | P50: 8500 ns | P95: 8800 ns | P99: 11400 ns | Candidatos: 2 | Findings: 0 | P50/caractere: 85.00 ns | P95/caractere: 88.00 ns
+100 chars | cpf_valido | P50: 13000 ns | P95: 14000 ns | P99: 17800 ns | Candidatos: 2 | Findings: 2 | P50/caractere: 130.00 ns | P95/caractere: 140.00 ns
+100 chars | pii.cpf.v1 | P50/caractere: 17.00 ns | P95/caractere: 18.00 ns | fora da coordenada do gatilho, que o ADR 0015 le em 10000 chars: custo fixo por chamada nao amortizado
+100 chars | pii.email.v1 | P50/caractere: 12.00 ns | P95/caractere: 13.00 ns | fora da coordenada do gatilho, que o ADR 0015 le em 10000 chars: custo fixo por chamada nao amortizado
+100 chars | soma dos padroes (P50): 29.00 ns/char | detector medido (P50): 33.00 ns/char | composicao: nao interpretavel neste tamanho, dois overheads contra um
+Marginais: custo por candidato rejeitado: 2.60 µs | custo por candidato aceito (Finding): 4.85 µs | custo de aceitar vs rejeitar: 2.25 µs
+1000 chars | sem_candidato | P50: 24700 ns | P95: 42700 ns | P99: 65900 ns | Candidatos: 0 | Findings: 0 | P50/caractere: 24.70 ns | P95/caractere: 42.70 ns
+Teto total nao lido neste tamanho: o ADR 0009 afirma orcamento ate 10.000 chars | Razao detector/normalizador ascii (P50): 8.08%
+1000 chars | candidato_invalido | P50: 92500 ns | P95: 188500 ns | P99: 357000 ns | Candidatos: 22 | Findings: 0 | P50/caractere: 92.50 ns | P95/caractere: 188.50 ns
+1000 chars | cpf_valido | P50: 142100 ns | P95: 377600 ns | P99: 453300 ns | Candidatos: 22 | Findings: 22 | P50/caractere: 142.10 ns | P95/caractere: 377.60 ns
+1000 chars | pii.cpf.v1 | P50/caractere: 15.50 ns | P95/caractere: 44.10 ns | fora da coordenada do gatilho, que o ADR 0015 le em 10000 chars: custo fixo por chamada nao amortizado
+1000 chars | pii.email.v1 | P50/caractere: 9.30 ns | P95/caractere: 26.30 ns | fora da coordenada do gatilho, que o ADR 0015 le em 10000 chars: custo fixo por chamada nao amortizado
+1000 chars | soma dos padroes (P50): 24.80 ns/char | detector medido (P50): 24.70 ns/char | composicao: nao interpretavel neste tamanho, dois overheads contra um
+Marginais: custo por candidato rejeitado: 3.08 µs | custo por candidato aceito (Finding): 5.34 µs | custo de aceitar vs rejeitar: 2.25 µs
+10000 chars | sem_candidato | P50: 231700 ns | P95: 679400 ns | P99: 725600 ns | Candidatos: 0 | Findings: 0 | P50/caractere: 23.17 ns | P95/caractere: 67.94 ns
+Razao varredura/teto total (P95): 45.29% | Razao detector/normalizador ascii (P50): 7.58%
+10000 chars | candidato_invalido | P50: 790600 ns | P95: 1978900 ns | P99: 2411900 ns | Candidatos: 223 | Findings: 0 | P50/caractere: 79.06 ns | P95/caractere: 197.89 ns
+10000 chars | cpf_valido | P50: 1323400 ns | P95: 3331500 ns | P99: 4065400 ns | Candidatos: 223 | Findings: 223 | P50/caractere: 132.34 ns | P95/caractere: 333.15 ns
+10000 chars | pii.cpf.v1 | P50/caractere: 13.89 ns | P95/caractere: 38.92 ns | do gatilho por padrao (P50): 69.45%
+10000 chars | pii.email.v1 | P50/caractere: 8.50 ns | P95/caractere: 24.01 ns | do gatilho por padrao (P50): 42.50%
+10000 chars | soma dos padroes (P50): 22.39 ns/char | detector medido (P50): 23.17 ns/char | composicao: +0.78 ns/char
+Marginais: custo por candidato rejeitado: 2.51 µs | custo por candidato aceito (Finding): 4.90 µs | custo de aceitar vs rejeitar: 2.39 µs
