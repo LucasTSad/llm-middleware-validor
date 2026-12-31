@@ -29,10 +29,10 @@ Execução:
    P50, P95 e P99.
 
 4. O que significa custo por caractere?
-   É o P50 dividido pelo tamanho do texto de entrada. Representa o custo
-   mediano por caractere da varredura naquele cenário, sendo usado
-   principalmente para avaliar o custo fixo do detector quando não há
-   candidatos.
+   É o percentil dividido pelo tamanho do texto de entrada. As duas colunas
+   são publicadas e nomeadas pelo estimador, como o `0009:86` exige: o P50
+   caracteriza o custo do código e o P95 é o que sustenta afirmação de
+   orçamento.
 
 5. Como o custo por padrão é medido?
    Cada `spec.pattern` de `_SPECS` é percorrido com `finditer` sobre o
@@ -129,7 +129,7 @@ GATILHO_TOTAL_NS_POR_CHAR = 150  # ADR 0015, P95, soma de todos
 NORMALIZER_ASCII_P50_NS_POR_CHAR = 305.86
 
 CAMINHO = get_output_path(
-    "dia_04_pii", Path(__file__).resolve().parent, "--oficial" in sys.argv, N
+    "dia_07_pii_por_padrao", Path(__file__).resolve().parent, "--oficial" in sys.argv, N
 )
 
 
@@ -139,6 +139,7 @@ class ResultadoPadrao(TypedDict):
     p95: int
     p99: int
     p50_custo_por_caractere: float
+    p95_custo_por_caractere: float
 
 
 class Resultado(TypedDict):
@@ -149,6 +150,7 @@ class Resultado(TypedDict):
     p95: int
     p99: int
     p50_custo_por_caractere: float
+    p95_custo_por_caractere: float
 
 
 class Marginais(TypedDict):
@@ -264,6 +266,7 @@ for tamanho in TAMANHOS:
             "p95": p95,
             "p99": p99,
             "p50_custo_por_caractere": p50 / len(texto),
+            "p95_custo_por_caractere": p95 / len(texto),
         }
     for spec in _SPECS:
         texto_limpo = textos["sem_candidato"]
@@ -276,6 +279,7 @@ for tamanho in TAMANHOS:
             "p95": p95,
             "p99": p99,
             "p50_custo_por_caractere": p50 / len(texto_limpo),
+            "p95_custo_por_caractere": p95 / len(texto_limpo),
         }
 
     p50_sem_candidato = resultados[tamanho, "sem_candidato"]["p50"]
@@ -336,7 +340,8 @@ for tamanho in TAMANHOS:
             f"P99: {resultado['p99']} ns | "
             f"Candidatos: {resultado['candidatos']} | "
             f"Findings: {resultado['findings']} | "
-            f"P50/caractere: {resultado['p50_custo_por_caractere']:.2f} ns"
+            f"P50/caractere: {resultado['p50_custo_por_caractere']:.2f} ns | "
+            f"P95/caractere: {resultado['p95_custo_por_caractere']:.2f} ns"
         )
 
         if nome == "sem_candidato":
@@ -346,7 +351,7 @@ for tamanho in TAMANHOS:
 
             if tamanho == TAMANHO_COORDENADA_ADR:
                 razao_teto = (
-                    (resultado["p95"] / len(texto)) / GATILHO_TOTAL_NS_POR_CHAR
+                    resultado["p95_custo_por_caractere"] / GATILHO_TOTAL_NS_POR_CHAR
                 ) * 100
 
                 teto = f"Razao varredura/teto total (P95): {razao_teto:.2f}%"
@@ -372,7 +377,7 @@ for tamanho in TAMANHOS:
 
         if tamanho == TAMANHO_COORDENADA_ADR:
             leitura = (
-                "do gatilho por padrao: "
+                "do gatilho por padrao (P50): "
                 f"{custo / GATILHO_POR_PADRAO_NS_POR_CHAR * 100:.2f}%"
             )
         else:
@@ -383,7 +388,8 @@ for tamanho in TAMANHOS:
 
         linhas_relatorio.append(
             f"{tamanho} chars | {spec.rule_id} | "
-            f"P50/caractere: {custo:.2f} ns | {leitura}"
+            f"P50/caractere: {custo:.2f} ns | "
+            f"P95/caractere: {padrao['p95_custo_por_caractere']:.2f} ns | {leitura}"
         )
 
     composicao = (
@@ -393,8 +399,8 @@ for tamanho in TAMANHOS:
     )
 
     linhas_relatorio.append(
-        f"{tamanho} chars | soma dos padroes: {soma_individuais:.2f} ns/char | "
-        f"detector medido: {total_medido:.2f} ns/char | {composicao}"
+        f"{tamanho} chars | soma dos padroes (P50): {soma_individuais:.2f} ns/char | "
+        f"detector medido (P50): {total_medido:.2f} ns/char | {composicao}"
     )
 
     marginal = marginais[tamanho]
